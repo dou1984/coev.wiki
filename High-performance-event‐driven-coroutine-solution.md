@@ -3,7 +3,6 @@ Date: 2023-10-1 <br/>
 Auther: Zhao Yun Shan <br/>
 Project: Programming Language C++ <br/>
 
-
 ## Contents
 |[motivation](#motivation) |
 [solution](#solution) |
