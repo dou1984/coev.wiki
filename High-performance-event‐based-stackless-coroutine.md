@@ -68,14 +68,14 @@ struct async : std::tuple<G, T...>
 };
 ```
 
-# awaiter
+# awaitable
 
-&nbsp;&nbsp;&nbsp;&nbsp;**awaiter** is a coroutine wrapper class. When `co_await` is used within an **awaiter**, it creates a **coroutine_handle** and records the **coroutine_handle** of the caller’s **awaiter**. When the **awaiter** function body completes execution, the current **coroutine_handle** is destroyed, and the caller’s `resume` function is invoked, allowing the execution to resume within the caller’s **awaiter** function body.
+&nbsp;&nbsp;&nbsp;&nbsp;**awaiter** is a coroutine wrapper class. When `co_await` is used within an **awaitable**, it creates a **coroutine_handle** and records the **coroutine_handle** of the caller’s **awaitable**. When the **awaitable** function body completes execution, the current **coroutine_handle** is destroyed, and the caller’s `resume` function is invoked, allowing the execution to resume within the caller’s **awaitable** function body.
 
-&nbsp;&nbsp;&nbsp;&nbsp;Developer can wait for an **event** within the **awaiter** function body. The `wait_for` method is used to wait for the event. When the **event** is completed, the `resume` function is called, allowing the **awaiter** coroutine function body to continue executing.
+&nbsp;&nbsp;&nbsp;&nbsp;Developer can wait for an **event** within the **awaitable** function body. The `wait_for` method is used to wait for the event. When the **event** is completed, the `resume` function is called, allowing the **awaitable** coroutine function body to continue executing.
 
 ```cpp
-struct awaiter final : taskevent // Taskevent is used when waiting for multiple coroutines to completed.
+struct awaitablefinal : taskevent // Taskevent is used when waiting for multiple coroutines to completed.
 {
   struct promise_type 
   {   
@@ -101,49 +101,49 @@ struct awaiter final : taskevent // Taskevent is used when waiting for multiple 
 };
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;In an **awaiter**, when using `wait_for` with an **event**, the `wait_for` function inserts the event into the **async** and waits for data and an event trigger. When the data is ready or the event is triggered, **async** can asynchronously invoke the `resume` function of the **event**, which will resume execution in the caller's **awaiter**. The async can contain multiple **event lists**.
+&nbsp;&nbsp;&nbsp;&nbsp;In an **awaitable**, when using `wait_for` with an **event**, the `wait_for` function inserts the event into the **async** and waits for data and an event trigger. When the data is ready or the event is triggered, **async** can asynchronously invoke the `resume` function of the **event**, which will resume execution in the caller's **awaiter**. The async can contain multiple **event lists**.
 
 ```cpp
 async<evl> g_triger;
 awaiter co_waiting()
 { 
- co_await wait_for<0>(&g_trigger); // waiting for date and an event trigger
+ co_await wait_for(&g_trigger); // waiting for date and an event trigger
  co_return 0;
 }
 awaiter co_trigger()
 {
  co_await sleep_for(1);   // sleep for 1 second.
- resume<0>(g_trigger);    // data is ready, resume and go to co_waiting 
+ notify(g_trigger);    // data is ready, resume and go to co_waiting 
  co_return 0;
 }
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;Developer can launch multiple **awaiter** coroutines while simultaneously waiting for events from an **event list**. When data is ready and an event is triggered, the **awaiter** can resume execution sequentially.
+&nbsp;&nbsp;&nbsp;&nbsp;Developer can launch multiple **awaitable** coroutines while simultaneously waiting for events from an **event list**. When data is ready and an event is triggered, the **awaiter** can resume execution sequentially.
 
 ```cpp
-awaiter co_waiting_first()
+awaitable<int> co_waiting_first()
 { 
- co_return co_await wait_for<0>(&g_trigger); 
+ co_return co_await wait_for(&g_trigger); 
 }
-awaiter co_waiting_second()
+awaitable<int> co_waiting_second()
 { 
- co_return co_await wait_for<0>(&g_trigger); 
+ co_return co_await wait_for(&g_trigger); 
 }
 void co_trigger()
 {
- while(resume<0>(&g_trigger));//Resume waiting awaiters one by one
+ while(notify(&g_trigger));//Resume waiting awaiters one by one
 }
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;Developer can nest **awaiter** coroutines within each other. This nesting allows developers to encapsulate different libraries and share them with others without additional wrapping of the **awaiter** coroutines.
+&nbsp;&nbsp;&nbsp;&nbsp;Developer can nest **awaitable** coroutines within each other. This nesting allows developers to encapsulate different libraries and share them with others without additional wrapping of the **awaitable** coroutines.
 
 ```cpp
-awaiter co_sleep(int t)
+awaitable<int> co_sleep(int t)
 {
   co_await sleep_for(t);
   co_return 0；
 }
-awaiter co_iterator(int t)
+awaitable<int> co_iterator(int t)
 {
  if (t > 0)
  {
@@ -154,29 +154,6 @@ awaiter co_iterator(int t)
 }
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;Regarding **evlts**, it represents a thread-safe event list. You can also use the `wait_for` function to wait for events, with the variables in the wait_for call protected by std::mutex.
-
-```cpp
-async<evlts> g_trigger;
-std::list<int> g_data;
-awaiter co_channel_recv() {
-  co_await wait_for<0>(&g_trigger,	    
-    []() {//If there is no data in g_data, it needs to suspend. If there is data in g_data, it can immediately return. 
-      return g_data.empty();
-    },
-		[]() {
-      std::cout<< g_data.front();
-			g_data.pop_front();// get data from g_data.
-		});
-  co_return 0;
-}
-awaiter co_channel_send(){  
-  resume<0>(&g_trigger,[]() { //Put data into g_data and resume back to co_channel_recv.
-    g_data.emplace_back(1);
-  });
-}
-```
-
 # task 
 
 &nbsp;&nbsp;&nbsp;&nbsp;**task** is used when simultaneously waiting for multiple **awaiter** coroutines. It is a list that stores **taskevent** instances and hold multiple **awaiter** coroutines.
@@ -184,7 +161,7 @@ awaiter co_channel_send(){
 
 ```cpp
 template <class... T>
-awaiter wait_for_all(T &&..._task)
+awaitable<void> wait_for_all(T &&..._task)
 {
   task w;
   (w.insert_task(&_task), ...);
@@ -198,11 +175,11 @@ awaiter co_wait_complated()
 }
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;`wait_for_any` function waits for any of the **awaiter** coroutines to complete. When one of the **awaiter** coroutines finishes, `wait_for_any` returns.
+&nbsp;&nbsp;&nbsp;&nbsp;`wait_for_any` function waits for any of the **awaitable** coroutines to complete. When one of the **awaitable** coroutines finishes, `wait_for_any` returns.
 
 ```cpp
 template <class... T>
-awaiter wait_for_any(T &&..._task)
+awaitable<int> wait_for_any(T &&..._task)
 {
   task w;
   (w.insert_task(&_task), ...);
@@ -210,7 +187,7 @@ awaiter wait_for_any(T &&..._task)
   w.destroy();
   co_return 0;
 }
-awaiter co_wait_incomplated()
+awaitable<int> co_wait_incomplated()
 {
  co_await wait_for_any(sleep_for(1), sleep_for(2));
 }
@@ -218,7 +195,7 @@ awaiter co_wait_incomplated()
 
 # Summarize
 
-&nbsp;&nbsp;&nbsp;&nbsp;All awaiter coroutines are event-driven. When waiting for an event, save the event in async. When the event completes, resume the event and jump to the waiting awaiter. When the awaiter completes, it can return to the waiting caller’s awaiter. Developers only need to understand awaiter, event, async, and the wait_for function. There is no need to understand concepts like promise_type or coroutine_handle , nor is there a need to encapsulate coroutines based on different business logic.
+&nbsp;&nbsp;&nbsp;&nbsp;All awaitable coroutines are event-based. When waiting for an event, save the event in async. When the event completes, resume the event and jump to the waiting awaitable. When the awaitable completes, it can return to the waiting caller’s awaitable. Developers only need to understand awaitable, event, async, and the wait_for function. There is no need to understand concepts like promise_type or coroutine_handle , nor is there a need to encapsulate coroutines based on different business logic.
 
 &nbsp;&nbsp;&nbsp;&nbsp;The solution is highly abstract and can be used to transform asynchronous programs into coroutines. Whether it’s file I/O, networking, pipelines, or business code, all asynchronous processes can be converted into coroutines. This significantly reduces development complexity and aligns with the thinking habits of most developers.
 
