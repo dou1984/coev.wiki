@@ -4,7 +4,9 @@ Auther: Zhao Yun Shan <br/>
 Project: Programming Language C++ <br/>
 
 ## Contents
-|[motivation](#motivation) |
+|[introduction](#introduction)|
+[priorities](#priorities)|
+[motivation](#motivation) |
 [solution](#solution) |
 [principle](#principle) |
 [event](#event) |
@@ -12,6 +14,14 @@ Project: Programming Language C++ <br/>
 [awaiter](#awaiter) |
 [task](#task) |
 [summarize](#summarize) |
+
+
+# Introduction
+&nbsp;&nbsp;&nbsp;&nbsp;This paper proposes an event-based mechanism for C++20 stackless coroutines. It explains the ideas behind the source code design and elaborates on several features of this mechanism.
+
+# Priorities
+1. Improve C++20 coroutines by providing a carefully designed wrappers that make coroutines easier to understand. 
+2. Construct a unique event-based coroutine mechanism so that all developers can use coroutines with the same opnion, simplifying program design and enhancing code readability.
 
 # Motivation
 
