@@ -25,7 +25,7 @@ Project: Programming Language C++ <br/>
 
 # Motivation
 
-&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutine library provides a powerful solution for high-performance coroutines， however, its widespread adoption has been limited due to the lack of user-friendly encapsulation. To address this issue, the author introduces a set of event-basded coroutine wrappers. These wrappers decouple coroutines from other modules, allowing developers to easily transform existing synchronous and asynchronous frameworks into coroutine-based frameworks, thereby enhancing code readability and maintainability.
+&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutine library provides a powerful solution for high-performance coroutines; however, its widespread adoption has been limited due to the lack of user-friendly encapsulation. To address this issue, the author introduces a set of event-basded coroutine wrappers. These wrappers decouple coroutines from other modules, allowing developers to easily transform existing synchronous and asynchronous frameworks into coroutine-based frameworks, thereby enhancing code readability and maintainability.
 
 # Overview
 
