@@ -14,6 +14,7 @@ Project: Programming Language C++ <br/>
 [awaiter](#awaiter) |
 [task](#task) |
 [summarize](#summarize) |
+[references(#references)] |
 
 # Introduction
 &nbsp;&nbsp;&nbsp;&nbsp;This paper proposes an event-based mechanism for C++20 stackless coroutines. It explains the design idea of the wrappers and elaborates on the features of this mechanism.
@@ -29,8 +30,19 @@ They effectively solve the synchronization issues present in traditional thread 
 1. Improve C++20 coroutines by providing a carefully designed wrappers that make coroutines easier to understand and use. 
 2. Construct a unified event-based coroutine mechanism that allows code to switch between thread scope and coroutine scope through events. This enables developers to use coroutines with a consistent mechanism, simplifying program design and enhancing code readability.
 
-# Solution
-&nbsp;&nbsp;&nbsp;&nbsp;Up until now, the author has undertaken numerous projects involving asynchronous frameworks. The arduous process of converting each asynchronous process class into a coroutine class posed a significant challenge. In response, the author has ingeniously designed an event-driven coroutine library capable of swiftly converting asynchronous programs into coroutines. This groundbreaking approach liberates developers from the necessity of grappling with C++20 coroutine intricacies or crafting new coroutine classes to facilitate the transition of asynchronous programs into coroutine-based ones.
+# awaitable
+
+&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines offer three built-in functions for suspending execution: initial_suspend, final_suspend, and await_ready. These functions are the points during the coroutine execution where the execution of the coroutine may be suspended. `initial_suspend` and `final_suspend` are member functions of `promise_type`, `initial_suspend` invoked when the `coroutine_handle` is created and `final_suspend` invoked before the `coroutine_handle` destroyed. For users, the `await_ready` suspends the coroutine if the data is not yet ready.
+
+&nbsp;&nbsp;&nbsp;&nbsp;Coroutine have been described as "functions whose execution you can pause"<sup>[1]</sup>. This paper starts from this perspective, treating a coroutine as a function. The author introduces a class named `awaitable`, which allows users to pass parameters to the `awaitable` function. The `awaitable` function has temporary variables and can return values of different types.
+
+``` cpp
+awaitable<int> co_awaitable()
+{	
+	co_await wait_for(g_test);
+	co_return 0;
+}
+```
 
 &nbsp;&nbsp;&nbsp;&nbsp;The author has encapsulated four pivotal classes—namely, **awaiter**, **event**, **async** and **task**—utilizing the C++20 coroutine framework. The core principle underpinning these subpackage classes is their event-driven nature. Developers are no longer burdened with the task of intertwining C++20 coroutine code with file I/O, network operations, or pipeline handling. Instead, they can create highly abstract coroutine code that remains entirely segregated from other modules. During the development process, the sole responsibility lies in preserving the context while waiting for data completion and suspending the coroutine. When the data becomes available, developers can seamlessly trigger the context restoration, enabling the coroutine to resume its execution seamlessly.
 
@@ -208,3 +220,6 @@ awaitable<int> co_wait_incomplated()
 &nbsp;&nbsp;&nbsp;&nbsp;The solution is highly abstract and can be used to transform asynchronous programs into coroutines. Whether it’s file I/O, networking, pipelines, or business code, all asynchronous processes can be converted into coroutines. This significantly reduces development complexity and aligns with the thinking habits of most developers.
 
 &nbsp;&nbsp;&nbsp;&nbsp;The author has provided a complete implementation, including examples with HTTP, MySQL client, and Hiredis. You can find the source code at <https://github.com/dou1984/coev/tree/main/src/coev>.
+
+# References
+1. "How the heck does async/await work in Python 3.5?". Tall, Snarky Canadian. 2016-02-11. Retrieved 2023-01-10.
