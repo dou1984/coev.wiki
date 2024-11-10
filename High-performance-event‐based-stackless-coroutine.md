@@ -32,7 +32,7 @@ They effectively solve the synchronization issues present in traditional thread 
 
 # awaitable
 
-&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines offer three built-in functions for suspending execution: `initial_suspend`, `final_suspend`, and `await_ready`. These functions are the points during the coroutine execution where the execution of the coroutine may be suspended. `initial_suspend` and `final_suspend` are member functions of `promise_type`, `initial_suspend` invoked when the `coroutine_handle` is created and `final_suspend` invoked before the `coroutine_handle` destroyed. For users, the `await_ready` suspends the coroutine if the data is not yet ready.
+&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines offer three built-in functions for suspending execution: `initial_suspend`, `final_suspend`, and `await_ready`. These functions are the points where the execution of the coroutine may be suspended. `initial_suspend` and `final_suspend` are member functions of `promise_type`, `initial_suspend` invoked when the `coroutine_handle` is created and `final_suspend` invoked before the `coroutine_handle` destroyed. For users, the `await_ready` suspends the coroutine if the data is not yet ready.
 
 &nbsp;&nbsp;&nbsp;&nbsp;Coroutine have been described as "functions whose execution you can pause"<sup>[1]</sup>. This paper starts from this perspective, treating a coroutine as a function, which is an very important point. The author introduces a class named `awaitable`, which allows users to pass parameters to the `awaitable` function. The `awaitable` function has temporary variables and can return values of different types.
 
@@ -44,6 +44,7 @@ awaitable<int> co_sleep_for_seconds(int t)
 }
 ```
 
+&nbsp;&nbsp;&nbsp;&nbsp;When the awaitable function is called, an awaitable object associated with a coroutine_handle is created, and initial_suspend is called. When the function exits, the coroutine_handle is destroyed.
 
 &nbsp;&nbsp;&nbsp;&nbsp;The author has encapsulated four pivotal classes—namely, **awaiter**, **event**, **async** and **task**—utilizing the C++20 coroutine framework. The core principle underpinning these subpackage classes is their event-driven nature. Developers are no longer burdened with the task of intertwining C++20 coroutine code with file I/O, network operations, or pipeline handling. Instead, they can create highly abstract coroutine code that remains entirely segregated from other modules. During the development process, the sole responsibility lies in preserving the context while waiting for data completion and suspending the coroutine. When the data becomes available, developers can seamlessly trigger the context restoration, enabling the coroutine to resume its execution seamlessly.
 
