@@ -14,17 +14,17 @@ Project: Programming Language C++ <br/>
 [awaiter](#awaiter) |
 [task](#task) |
 [summarize](#summarize) |
-[references(#references)] |
+[references](#references)] |
 
 # Introduction
-&nbsp;&nbsp;&nbsp;&nbsp;This paper proposes an event-based mechanism for C++20 stackless coroutines. It explains the design idea of the wrappers and elaborates on the features of this mechanism.
+&nbsp;&nbsp;&nbsp;&nbsp;This paper proposes an event-based mechanism for C++20 stackless coroutines, and it explains the design idea of the wrappers, elaborates on the features of this mechanism.
 
 # Motivation
 
 &nbsp;&nbsp;&nbsp;&nbsp;In the field of modern programming and concurrency, coroutines are considered an extremely important feature. 
 They effectively solve the synchronization issues present in traditional thread models. Coroutines allow programs to pause and resume execution and yield the CPU while waiting for I/O, thus improving system utilization. Moreover, coroutines make the logical flow of programs clearer, greatly simplifying the code and enhancing its readability and maintainability. 
 
-&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines library provides a powerful solution for high-performance coroutines; however, its widespread adoption has been limited due to the lack of user-friendly encapsulation. To address this issue, the author introduces a set of event-basded coroutine wrappers. These wrappers decouple coroutines from other modules, allowing developers to easily transform existing libraries and programs into coroutine-based programs, thereby enhancing code readability and maintainability.
+&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines library provides a powerful solution for high-performance coroutines; however, its widespread adoption has been limited due to the lack of user-friendly wrappers. To address this issue, the author introduces a set of event-basded coroutine wrappers. These wrappers decouple coroutines from other modules, allowing developers to easily transform existing libraries and programs into coroutine-based programs, thereby enhancing code readability and maintainability.
 
 # Priorities
 1. Improve C++20 coroutines by providing a carefully designed wrappers that make coroutines easier to understand and use. 
@@ -32,17 +32,18 @@ They effectively solve the synchronization issues present in traditional thread 
 
 # awaitable
 
-&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines offer three built-in functions for suspending execution: initial_suspend, final_suspend, and await_ready. These functions are the points during the coroutine execution where the execution of the coroutine may be suspended. `initial_suspend` and `final_suspend` are member functions of `promise_type`, `initial_suspend` invoked when the `coroutine_handle` is created and `final_suspend` invoked before the `coroutine_handle` destroyed. For users, the `await_ready` suspends the coroutine if the data is not yet ready.
+&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines offer three built-in functions for suspending execution: `initial_suspend`, `final_suspend`, and `await_ready`. These functions are the points during the coroutine execution where the execution of the coroutine may be suspended. `initial_suspend` and `final_suspend` are member functions of `promise_type`, `initial_suspend` invoked when the `coroutine_handle` is created and `final_suspend` invoked before the `coroutine_handle` destroyed. For users, the `await_ready` suspends the coroutine if the data is not yet ready.
 
-&nbsp;&nbsp;&nbsp;&nbsp;Coroutine have been described as "functions whose execution you can pause"<sup>[1]</sup>. This paper starts from this perspective, treating a coroutine as a function. The author introduces a class named `awaitable`, which allows users to pass parameters to the `awaitable` function. The `awaitable` function has temporary variables and can return values of different types.
+&nbsp;&nbsp;&nbsp;&nbsp;Coroutine have been described as "functions whose execution you can pause"<sup>[1]</sup>. This paper starts from this perspective, treating a coroutine as a function, which is an very important point. The author introduces a class named `awaitable`, which allows users to pass parameters to the `awaitable` function. The `awaitable` function has temporary variables and can return values of different types.
 
 ``` cpp
-awaitable<int> co_awaitable()
+awaitable<int> co_sleep_for_seconds(int t)
 {	
-	co_await wait_for(g_test);
+	co_await sleep_for(t);
 	co_return 0;
 }
 ```
+
 
 &nbsp;&nbsp;&nbsp;&nbsp;The author has encapsulated four pivotal classes—namely, **awaiter**, **event**, **async** and **task**—utilizing the C++20 coroutine framework. The core principle underpinning these subpackage classes is their event-driven nature. Developers are no longer burdened with the task of intertwining C++20 coroutine code with file I/O, network operations, or pipeline handling. Instead, they can create highly abstract coroutine code that remains entirely segregated from other modules. During the development process, the sole responsibility lies in preserving the context while waiting for data completion and suspending the coroutine. When the data becomes available, developers can seamlessly trigger the context restoration, enabling the coroutine to resume its execution seamlessly.
 
