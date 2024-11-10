@@ -20,15 +20,14 @@ Project: Programming Language C++ <br/>
 
 # Motivation
 
-&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutine library provides a powerful solution for high-performance coroutines; however, its widespread adoption has been limited due to the lack of user-friendly encapsulation. To address this issue, the author introduces a set of event-basded coroutine wrappers. These wrappers decouple coroutines from other modules, allowing developers to easily transform existing libraries and programs into coroutine-based frameworks, thereby enhancing code readability and maintainability.
+&nbsp;&nbsp;&nbsp;&nbsp;In the field of modern programming and concurrency, coroutines are considered an extremely important feature. 
+They effectively solve the synchronization issues present in traditional thread models. Coroutines allow programs to pause and resume execution and yield the CPU while waiting for I/O, thus improving system utilization. Moreover, coroutines make the logical flow of programs clearer, greatly simplifying the code and enhancing its readability and maintainability. 
+
+&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines library provides a powerful solution for high-performance coroutines; however, its widespread adoption has been limited due to the lack of user-friendly encapsulation. To address this issue, the author introduces a set of event-basded coroutine wrappers. These wrappers decouple coroutines from other modules, allowing developers to easily transform existing libraries and programs into coroutine-based programs, thereby enhancing code readability and maintainability.
 
 # Priorities
-1. Improve C++20 coroutines by providing a set of carefully designed wrappers that make coroutines easier to understand and use. 
-2. Construct a unique event-based coroutine mechanism so that all developers can use coroutines with the same approach, simplifying program design and enhancing code readability.
-
-# Overview
-
-In modern programming and concurrency processing domains, coroutines are considered an extremely important feature because they effectively address complexities and performance bottlenecks inherent in traditional thread models. Coroutines enable a program to pause and resume execution without losing their coroutine state, significantly simplifying asynchronous programming paradigms and enhancing code readability and maintainability. By leveraging coroutines, developers can write non-blocking, highly efficient concurrent code in a more intuitive manner, particularly in scenarios involving I/O-intensive applications, game development, network programming, and other situations that demand efficient utilization of system resources.
+1. Improve C++20 coroutines by providing a carefully designed wrappers that make coroutines easier to understand and use. 
+2. Construct a unified event-based coroutine mechanism that allows code to switch between thread scope and coroutine scope through events. This enables developers to use coroutines with a consistent mechanism, simplifying program design and enhancing code readability.
 
 # Solution
 &nbsp;&nbsp;&nbsp;&nbsp;Up until now, the author has undertaken numerous projects involving asynchronous frameworks. The arduous process of converting each asynchronous process class into a coroutine class posed a significant challenge. In response, the author has ingeniously designed an event-driven coroutine library capable of swiftly converting asynchronous programs into coroutines. This groundbreaking approach liberates developers from the necessity of grappling with C++20 coroutine intricacies or crafting new coroutine classes to facilitate the transition of asynchronous programs into coroutine-based ones.
