@@ -37,14 +37,17 @@ They effectively solve the synchronization issues present in traditional thread 
 &nbsp;&nbsp;&nbsp;&nbsp;Coroutine have been described as "functions whose execution you can pause"<sup>[1]</sup>. This paper starts from this perspective, treating a coroutine as a function, which is an very important point. The author introduces a class named `awaitable`, which allows users to pass parameters to the `awaitable` function. The `awaitable` function has temporary variables and can return values of different types.
 
 ``` cpp
-awaitable<int> co_sleep_for_seconds(int t)
+awaitable<int> sleep_for_seconds(int t)
 {	
 	co_await sleep_for(t);
 	co_return 0;
 }
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;When the awaitable function is called, an awaitable object associated with a coroutine_handle is created, and initial_suspend is called. When the function exits, the coroutine_handle is destroyed.
+&nbsp;&nbsp;&nbsp;&nbsp;When the `awaitable` function is invoked, a `co_await` operation creates an `awaitable` object associated with a `coroutine_handle`, and the `initial_suspend` method is called. However, it is not necessary to suspend execution at this point, as the `initial_suspend` method returns `suspend_never`. 
+&nbsp;&nbsp;&nbsp;&nbsp;Similarly, 
+When the function exits, the coroutine_handle is destroyed, and the final_suspend should be set to suspend_never, ensuring that the caller's awaitable function is resumed if the caller is available.
+
 
 &nbsp;&nbsp;&nbsp;&nbsp;The author has encapsulated four pivotal classes—namely, **awaiter**, **event**, **async** and **task**—utilizing the C++20 coroutine framework. The core principle underpinning these subpackage classes is their event-driven nature. Developers are no longer burdened with the task of intertwining C++20 coroutine code with file I/O, network operations, or pipeline handling. Instead, they can create highly abstract coroutine code that remains entirely segregated from other modules. During the development process, the sole responsibility lies in preserving the context while waiting for data completion and suspending the coroutine. When the data becomes available, developers can seamlessly trigger the context restoration, enabling the coroutine to resume its execution seamlessly.
 
