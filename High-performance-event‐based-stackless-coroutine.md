@@ -32,7 +32,7 @@ They effectively solve the synchronization issues present in traditional thread 
 
 # awaitable
 
-&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines offer three built-in functions for suspending execution: `initial_suspend`, `final_suspend`, and `await_ready`. These functions are the points where the execution of the coroutine may be suspended. `initial_suspend` and `final_suspend` are member functions of `promise_type`, `initial_suspend` invoked when the `coroutine_handle` is created and `final_suspend` invoked before the `coroutine_handle` destroyed. For users, the `await_ready` suspends the coroutine if the data is not yet ready.
+&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines offer several built-in functions for suspending execution: `initial_suspend`, `final_suspend`, `await_ready` and so on. These functions are the points where the execution of the coroutine may be suspended. `initial_suspend` and `final_suspend` are member functions of `promise_type`, `initial_suspend` invoked when the `coroutine_handle` is created and `final_suspend` invoked before the `coroutine_handle` destroyed. For users, the `await_ready` suspends the coroutine if the data is not yet ready.
 
 &nbsp;&nbsp;&nbsp;&nbsp;Coroutine have been described as "functions whose execution you can pause"<sup>[1]</sup>. This paper starts from this perspective, treating a coroutine as a function, which is the first principle. The author introduces a class named `awaitable`, which allows users to pass parameters to the `awaitable` function. The `awaitable` function has temporary variables and can return values of different types.
 
@@ -48,11 +48,20 @@ awaitable<void> do_something()
 }
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;When the `awaitable` function is invoked, a `co_await` operation creates an `awaitable` object associated with a `coroutine_handle`, and the `initial_suspend` method is called. However, it is not necessary to suspend execution at this point, as the `initial_suspend` method returns `suspend_never`. 
+&nbsp;&nbsp;&nbsp;&nbsp;When the `awaitable` function is invoked, `co_await` operation creates an `awaitable` object associated with a `coroutine_handle`, and the `initial_suspend` method is called. However, it is not necessary to suspend execution at this point, as the `initial_suspend` method returns `suspend_never`. Similarly, when the function exits, the `final_suspend` should return `suspend_never`, ensuring that the caller's `awaitable` function is resumed if the caller is available. 
+&nbsp;&nbsp;&nbsp;&nbsp;Therefore, to achieve the goal of "treating a coroutine as a function", all functions of the promise_type return suspend_never.
 
-&nbsp;&nbsp;&nbsp;&nbsp;Similarly, 
-When the function exits, and the final_suspend should return suspend_never, ensuring that the caller's `awaitable` function is resumed if the caller is available. 
 
+```
+template<class T>
+struct promise_type
+{
+	std::suspend_never return_value(T&&);	
+	std::suspend_never yield_value(T&&);
+	std::suspend_never initial_suspend();
+	std::suspend_never final_suspend() noexcept;
+};
+```
 &nbsp;&nbsp;&nbsp;&nbsp;
 
 # event
