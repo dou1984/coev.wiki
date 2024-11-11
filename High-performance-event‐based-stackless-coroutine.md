@@ -51,7 +51,7 @@ awaitable<void> do_something()
 &nbsp;&nbsp;&nbsp;&nbsp;When the `awaitable` function is invoked, `co_await` operation creates an `awaitable` object associated with a `coroutine_handle`, and the `initial_suspend` method is called. However, it is not necessary to suspend execution at this point, as the `initial_suspend` method returns `suspend_never`. Similarly, when the function exits, the `final_suspend` should return `suspend_never`, ensuring that the caller's `awaitable` function is resumed if the caller is available. 
 
 &nbsp;&nbsp;&nbsp;&nbsp;Therefore, to achieve the goal of "treating a coroutine as a function", all functions of the `promise_type` return `suspend_never`.
-```
+``` cpp
 template<class T>
 struct promise_type
 {
