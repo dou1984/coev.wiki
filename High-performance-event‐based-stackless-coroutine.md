@@ -17,7 +17,7 @@ Project: Programming Language C++ <br/>
 [references](#references)] |
 
 # Introduction
-&nbsp;&nbsp;&nbsp;&nbsp;This paper proposes an event-based mechanism for C++20 stackless coroutines, and it explains the design idea of the wrappers, elaborates on the features of this mechanism.
+&nbsp;&nbsp;&nbsp;&nbsp;This paper proposes an event-based mechanism for C++20 stackless coroutines, elaborates on the features of this mechanism, and it explains the design idea of the wrappers.
 
 # Motivation
 
