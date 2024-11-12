@@ -65,8 +65,6 @@ struct promise_type
 };
 ```
 &nbsp;&nbsp;&nbsp;&nbsp;Of course, the await_ready function within the awaitable is also a point where execution might be suspended. Since the awaitable is decoupled from any other module, there is no necessary to prepare data, yet the awaitable function needs to continue executing the code. Therefore, it should return false here to allow the coroutine to execute.
-
-
 ··· cpp
 template <class T, class... R>
 class awaitable final : public tasknotify
@@ -80,7 +78,18 @@ public:
 			promise_value>>
 	{
 		awaitable *m_awaitable = nullptr;
+		~promise_type()
+		{
+			if (m_awaitable)
+			{
+				m_awaitable->m_state = STATUS_RESUMED;
+				auto _awaitable = m_awaitable;
+				m_awaitable = nullptr;
+				_awaitable->resume();
+			}
+		}
 	};
+
 	awaitable() = default;
 	awaitable(std::coroutine_handle<promise_type> h)
 	bool done() { return m_callee ? m_callee.done() : true; }
@@ -95,12 +104,11 @@ private:
 	std::atomic_int m_state{STATUS_INIT};
 };
 ```
+&nbsp;&nbsp;&nbsp;&nbsp;Decoupling the awaitable from other modules is a very wise choice, significantly reducing the complexity of understanding and designing awaitable functions. It also makes the code much clearer. Users can embed the awaitable into any network library, swiftly transforming asynchronous execution into coroutine execution.
 
+# event & async
 
-
-# event
-
-&nbsp;&nbsp;&nbsp;&nbsp;**event** is the most basic coroutine class, responsible only for event-bases operations. The member variable **m_awaitable** within the class represents the **m_awaitable** created for the **event**. When data becomes available, it resumes execution in the coroutine function body via **m_awaitable**.
+&nbsp;&nbsp;&nbsp;&nbsp;**event** is the most 基础 coroutine class, responsible only for trigger resume. The member variable **m_awaitable** within the class represents the **m_awaitable** created for the **event**. When data becomes available, it resumes execution in the coroutine function body via **m_awaitable**.
 
 ```cpp
 struct event final : chain // chain is a simplified list
@@ -133,54 +141,7 @@ struct async : std::tuple<G, T...>
 };
 ```
 
-# awaitable
 
-&nbsp;&nbsp;&nbsp;&nbsp;**awaiter** is a coroutine wrapper class. When `co_await` is used within an **awaitable**, it creates a **coroutine_handle** and records the **coroutine_handle** of the caller’s **awaitable**. When the **awaitable** function body completes execution, the current **coroutine_handle** is destroyed, and the caller’s `resume` function is invoked, allowing the execution to resume within the caller’s **awaitable** function body.
-
-&nbsp;&nbsp;&nbsp;&nbsp;Developer can wait for an **event** within the **awaitable** function body. The `wait_for` method is used to wait for the event. When the **event** is completed, the `resume` function is called, allowing the **awaitable** coroutine function body to continue executing.
-
-```cpp
-struct awaitablefinal : taskevent // Taskevent is used when waiting for multiple coroutines to completed.
-{
-  struct promise_type 
-  {   
-   int value;   
-   awaiter *m_awaiter = nullptr; // current awaiter
-   promise_type() = default;
-   awaiter get_return_object();
-   std::suspend_never return_value(int v);
-   std::suspend_never yield_value(int v); 
-   // Part of the implementation is omitted here
-  };
-  awaiter(std::coroutine_handle<promise_type> h); 
-  void resume(); // resume to the caller's awaiter
-  bool done() { return m_coroutine ? m_coroutine.done() : true; }
-  bool await_ready() { return m_state == READY; } 
-  void await_suspend(std::coroutine_handle<> caller) { m_caller = caller; }
-  auto await_resume() { return m_callee ? m_callee.promise().value : 0; }
-  void destroy(); // terminate current coroutine force.
-  std::coroutine_handle<promise_type> m_callee = nullptr;
-  std::coroutine_handle<> m_caller = nullptr;		
-  std::atomic_int m_state {INIT};
-  // Part of the implementation is omitted here
-};
-```
-
-&nbsp;&nbsp;&nbsp;&nbsp;In an **awaitable**, when using `wait_for` with an **event**, the `wait_for` function inserts the event into the **async** and waits for data and an event trigger. When the data is ready or the event is triggered, **async** can asynchronously invoke the `resume` function of the **event**, which will resume execution in the caller's **awaiter**. The async can contain multiple **event lists**.
-
-```cpp
-async<evl> g_triger;
-awaiter co_waiting()
-{ 
- co_await wait_for(&g_trigger); // waiting for date and an event trigger
- co_return 0;
-}
-awaiter co_trigger()
-{
- co_await sleep_for(1);   // sleep for 1 second.
- notify(g_trigger);    // data is ready, resume and go to co_waiting 
- co_return 0;
-}
 ```
 
 &nbsp;&nbsp;&nbsp;&nbsp;Developer can launch multiple **awaitable** coroutines while simultaneously waiting for events from an **event list**. When data is ready and an event is triggered, the **awaiter** can resume execution sequentially.
