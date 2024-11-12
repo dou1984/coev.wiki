@@ -64,9 +64,37 @@ struct promise_type
 	std::suspend_never final_suspend() noexcept;
 };
 ```
-&nbsp;&nbsp;&nbsp;&nbsp;Of course, the await_ready function within the awaitable is also a point where execution might be suspended. Since the awaitable is decoupled from any other module, there is no necessary to prepare data, and the awaitable function needs to continue executing the code. Therefore, it should return false here to allow the program to proceed.
+&nbsp;&nbsp;&nbsp;&nbsp;Of course, the await_ready function within the awaitable is also a point where execution might be suspended. Since the awaitable is decoupled from any other module, there is no necessary to prepare data, yet the awaitable function needs to continue executing the code. Therefore, it should return false here to allow the coroutine to execute.
 
 
+··· cpp
+template <class T, class... R>
+class awaitable final : public tasknotify
+{
+public:
+	struct promise_value;
+	struct promise_void;
+	struct promise_tuple;
+	struct promise_type : std::conditional_t<(sizeof...(R) > 0), promise_tuple,
+			std::conditional_t<std::is_void_v<T>, promise_void, 
+			promise_value>>
+	{
+		awaitable *m_awaitable = nullptr;
+	};
+	awaitable() = default;
+	awaitable(std::coroutine_handle<promise_type> h)
+	bool done() { return m_callee ? m_callee.done() : true; }
+	auto await_resume();
+	void destroy();
+	void await_suspend(std::coroutine_handle<> caller);
+	bool await_ready() { return m_state == STATUS_RESUMED; }
+	void resume();
+private:
+	Std::coroutine_handle<promise_type> m_callee = nullptr;
+	std::coroutine_handle<> m_caller = nullptr;
+	std::atomic_int m_state{STATUS_INIT};
+};
+```
 
 
 
