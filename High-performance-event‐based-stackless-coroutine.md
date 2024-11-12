@@ -17,7 +17,7 @@ Project: Programming Language C++ <br/>
 [references](#references)] |
 
 # Introduction
-&nbsp;&nbsp;&nbsp;&nbsp;This paper proposes an event-based mechanism for C++20 stackless coroutines, elaborates on the features of this mechanism, and it explains the design idea of the wrappers.
+&nbsp;&nbsp;&nbsp;&nbsp;This paper proposes an event-based mechanism for C++20 stackless coroutines, elaborates on the features of this mechanism, and explains the design idea of the event-based wrappers.
 
 # Motivation
 
@@ -48,33 +48,31 @@ awaitable<void> do_something()
 }
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;When the `awaitable` function is invoked, `co_await` operation creates an `awaitable` object associated with a `coroutine_handle`, and the `initial_suspend` method is called. However, it is not necessary to suspend execution at this point, as the `initial_suspend` method returns `suspend_never`. Similarly, when the function exits, the `final_suspend` should return `suspend_never`, ensuring that the caller's `awaitable` function is resumed if the caller is available. 
+&nbsp;&nbsp;&nbsp;&nbsp;When the `awaitable` function is invoked, `co_await` operation creates an `awaitable` object associated with a `coroutine_handle`, and the `initial_suspend` method is called. However, it is not necessary to suspend execution at this point, the function needs to continue executing， as the `initial_suspend` method returns `suspend_never`. Similarly, when the function exits, the `final_suspend` should return `suspend_never`, ensuring that the caller's `awaitable` function is resumed if the caller is available. 
 
 &nbsp;&nbsp;&nbsp;&nbsp;Therefore, to achieve the goal of "treating a coroutine as a function", all functions of the `promise_type` return `suspend_never`.
-``` cpp
-template<class T>
-struct promise_type
-{
-	std::suspend_never return_value(T&&)\&nbsp;&nbsp;&nbsp;&nbsp;When the `awaitable` function is invoked, `co_await` operation creates an `awaitable` object associated with a `coroutine_handle`, and the `initial_suspend` method is called. However, it is not necessary to suspend execution at this point, as the `initial_suspend` method returns `suspend_never`. Similarly, when the function exits, the `final_suspend` should return `suspend_never`, ensuring that the caller's `awaitable` function is resumed if the caller is available. 
 
-&nbsp;&nbsp;&nbsp;&nbsp;Therefore, to achieve the goal of "treating a coroutine as a function", all functions of the `promise_type` return `suspend_never`.
 ``` cpp
 template<class T>
 struct promise_type
 {
 	std::suspend_never return_value(T&&);	
 	std::suspend_never yield_value(T&&);
-	std::suspend_never in
-	std::suspend_never yield_value(T&&);
+	std::suspend_never return_value(const T&);	
+	std::suspend_never yield_value(const T&);
 	std::suspend_never initial_suspend();
 	std::suspend_never final_suspend() noexcept;
 };
 ```
-&nbsp;&nbsp;&nbsp;&nbsp;
+&nbsp;&nbsp;&nbsp;&nbsp;Of course, the await_ready function within the awaitable is also a point where execution might be suspended. Since the awaitable is decoupled from any other module, there is no necessary to prepare data, and the awaitable function needs to continue executing the code. Therefore, it should return false here to allow the program to proceed.
+
+
+
+
 
 # event
 
-&nbsp;&nbsp;&nbsp;&nbsp;**event** is the most basic coroutine class, responsible only for event-driven operations. The member variable **m_awaiter** within the class represents the **awaiter** created for the **event**. When data becomes available, it resumes execution in the coroutine function body via **m_awaiter**.
+&nbsp;&nbsp;&nbsp;&nbsp;**event** is the most basic coroutine class, responsible only for event-bases operations. The member variable **m_awaitable** within the class represents the **m_awaitable** created for the **event**. When data becomes available, it resumes execution in the coroutine function body via **m_awaitable**.
 
 ```cpp
 struct event final : chain // chain is a simplified list
