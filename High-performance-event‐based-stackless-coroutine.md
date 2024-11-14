@@ -65,6 +65,7 @@ struct promise_type
 };
 ```
 &nbsp;&nbsp;&nbsp;&nbsp;Of course, the await_ready function within the awaitable is also a point where execution might be suspended. Since the awaitable is decoupled from any other module, there is no necessary to prepare data, yet the awaitable function needs to continue executing the code. Therefore, it should return false here to allow the coroutine to execute.
+
 ··· cpp
 template <class T, class... R>
 class awaitable final : public tasknotify
