@@ -35,13 +35,11 @@ They effectively solve the synchronization issues present in traditional thread 
 
 &nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines offer several built-in functions for suspending execution: `initial_suspend`, `final_suspend`, `await_ready` and so on. These functions are the points where the execution of the coroutine may be suspended. `initial_suspend` and `final_suspend` are member functions of `promise_type`, `initial_suspend` invoked when the `coroutine_handle` is created and `final_suspend` invoked before the `coroutine_handle` destroyed. 
 
-&nbsp;&nbsp;&nbsp;&nbsp;For users, the `await_ready` suspends the coroutine if the data is not yet ready. It attempt to guide users to encapsulate I/O context and coroutines together. Many existing open-source libraries follow this approach, but there is no one coroutine encapsulation that fits all these libraries. Therefore, decoupling I/O context from coroutines is very important.
-
-&nbsp;&nbsp;&nbsp;&nbsp;Another impact brought by the stackless coroutines is the dynamic allocation of the coroutine_handle. The coroutine needs to manage its own scope within ·co_await·, thus forming a coroutine scope. The transition between coroutine scope and thread scope is also a crucial part.
+&nbsp;&nbsp;&nbsp;&nbsp;For users, the `await_ready` suspends the coroutine if the data is not yet ready. It attempt to guide users to encapsulate I/O context and coroutines together. Many existing open-source libraries follow this approach, the coupling of I/O context and coroutines increases the difficulty of program design. Therefore, decoupling I/O context from coroutines is very important. 
 
 # awaitable
 
-&nbsp;&nbsp;&nbsp;&nbsp;Coroutine have been described as "functions whose execution you can pause"<sup>[1]</sup>. This paper starts from this perspective, treating a coroutine as a function, which is the first principle. The author introduces a class named `awaitable`, which allows users to pass parameters to the `awaitable` function. The `awaitable` function has temporary variables and can return values of different types.
+&nbsp;&nbsp;&nbsp;&nbsp;Coroutine have been described as "functions whose execution you can pause"<sup>[1]</sup>. This paper starts from this perspective, treating a coroutine as a function, which is the first principle. The author introduces a class named `awaitable`, which allows users to pass parameters to the `awaitable` function. The `awaitable` function has temporary variables and return values of different types. When an awaitable function returns a value, it resumes the caller's coroutine_handle.
 
 ``` cpp
 awaitable<int> sleep_for_seconds(int t)
@@ -55,7 +53,7 @@ awaitable<void> do_something()
 }
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;When the `awaitable` function is invoked, `co_await` operation creates an `awaitable` object associated with a `coroutine_handle`, and the `initial_suspend` method is called. However, it is not necessary to suspend execution at this point, the function needs to continue executing， as the `initial_suspend` method returns `suspend_never`. Similarly, when the function exits, the `final_suspend` should return `suspend_never`, ensuring that the caller's `awaitable` function is resumed if the caller is available. 
+&nbsp;&nbsp;&nbsp;&nbsp;When the `awaitable` function is invoked, `co_await` operation creates an `coroutine_handle` object associated with a `awaitable`, and the `initial_suspend` method is invoked. However, it is not necessary to suspend execution at this point, the function needs to continue executing, as the `initial_suspend` method returns `suspend_never`. Similarly, when the function exits, the `final_suspend` should return `suspend_never`, ensuring that the caller's `awaitable` function is resumed if the caller is available. 
 
 &nbsp;&nbsp;&nbsp;&nbsp;Therefore, to achieve the goal of "treating a coroutine as a function", all functions of the `promise_type` return `suspend_never`.
 
@@ -71,7 +69,7 @@ struct promise_type
 	std::suspend_never final_suspend() noexcept;
 };
 ```
-&nbsp;&nbsp;&nbsp;&nbsp;Of course, the await_ready function within the awaitable is also a point where execution might be suspended. Since the awaitable is decoupled from any other module, there is no necessary to prepare data, yet the awaitable function needs to continue executing the code. Therefore, it should return false here to allow the coroutine to execute.
+&nbsp;&nbsp;&nbsp;&nbsp;The await_ready function within the awaitable is also a point where execution might be suspended. Since the awaitable is decoupled from any other module, there is no necessary to prepare data, yet the awaitable function needs to continue executing the functon. Therefore, it should return false here to allow the coroutine to execute.
 
 ``` cpp 
 template <class T, class... R>
@@ -117,7 +115,7 @@ private:
 
 # event & async
 
-&nbsp;&nbsp;&nbsp;&nbsp;**event** is the most 基础 coroutine class, responsible only for trigger resume. The member variable **m_awaitable** within the class represents the **m_awaitable** created for the **event**. When data becomes available, it resumes execution in the coroutine function body via **m_awaitable**.
+&nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental unit; `async` is actually a list. They work together to implement the suspension and resumption of execution. Taking I/O read/write as an example, when waiting for I/O, the `event` is inserted into the `async` listener, and the current `awaitable` call chain is suspended, yielding the CPU and returning to the thread scope.
 
 ```cpp
 struct event final : chain // chain is a simplified list
@@ -131,27 +129,17 @@ struct event final : chain // chain is a simplified list
   void await_suspend(std::coroutine_handle<> awaiter);
   void resume();
 };
-```
-
-# async
-
-&nbsp;&nbsp;&nbsp;&nbsp;**evl** is an “event list” usd for storing events. When waiting for data, the **wait_for** method is called, which inserts an event into the evl. At this point, the awaiter coroutine enters a waiting state. When it’s necessary to resume the coroutine, the resume function of the event can be invoked, allowing the awaiter function body to continue executing. Additionally, evlts represents a thread-safe "event list", protecting the data within the event list in multi-threaded programs.
-
-&nbsp;&nbsp;&nbsp;&nbsp;**async** is a collection of events. **async** contains multiple "event lists", which can be distinguished by using tags. For example, I/O read and write events can be separated into two independent "event lists" for storage.
-
-```cpp
-struct evl : chain {};
-struct evlts : chain, std::mutex {};
-template <typename T>
-concept async_t = std::is_same<T, evl>::value || std::is_same<T, evlts>::value;
-template <async_t G = evl, async_t... T>
-struct async : std::tuple<G, T...>
+event wait_for(coev::async &_this)
 {
-};
+	return event(&_this);
+}
+async g_listener;
+awaitable<void> wait_for_something()
+{
+	co_await wait_for(g_listener);
+}
 ```
 
-
-```
 
 &nbsp;&nbsp;&nbsp;&nbsp;Developer can launch multiple **awaitable** coroutines while simultaneously waiting for events from an **event list**. When data is ready and an event is triggered, the **awaiter** can resume execution sequentially.
 
