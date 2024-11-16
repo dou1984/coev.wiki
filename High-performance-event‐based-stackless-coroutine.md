@@ -24,7 +24,7 @@ Project: Programming Language C++ <br/>
 &nbsp;&nbsp;&nbsp;&nbsp;In the field of modern programming and concurrency, coroutines are considered an extremely important feature. 
 They effectively solve the synchronization issues present in traditional thread models. Coroutines allow programs to pause and resume execution and yield the CPU while waiting for I/O, thus improving system utilization. Moreover, coroutines make the logical of programs clearer, greatly simplifying the code and enhancing its readability and maintainability. 
 
-&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines library provides a powerful solution for high-performance coroutines; however, its widespread adoption has been limited due to the lack of user-friendly wrappers. To address this issue, the author introduces a set of event-basded coroutine wrappers. These wrappers decouple coroutines from other modules, allowing developers to easily transform existing libraries and programs into coroutine-based programs, thereby enhancing code readability and maintainability.
+&nbsp;&nbsp;&nbsp;&nbsp;C++20 `coroutines` library provides a powerful solution for high-performance coroutines; however, its widespread adoption has been limited due to the lack of user-friendly wrappers. To address this issue, the author introduces a set of event-basded coroutine wrappers. These wrappers decouple coroutines from other modules, allowing developers to easily transform existing libraries and programs into coroutine-based programs, thereby enhancing code readability and maintainability.
 
 # Priorities
 1. Improve C++20 coroutines by providing a carefully designed wrappers that make coroutines easier to understand and use. 
@@ -70,7 +70,7 @@ struct promise_type
 };
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;The await_ready function within the awaitable is also a point where execution might be suspended. Since the awaitable is decoupled from any other module, there is no necessary to prepare data, yet the awaitable function needs to execute the awaitable functon code. Therefore, it should return false here to allow the coroutine to execute.
+&nbsp;&nbsp;&nbsp;&nbsp;The `await_ready` function within the `awaitable` is also a point where execution might be suspended. Since the `awaitable` is decoupled from any other module, there is no necessary to prepare data, yet the `awaitable` function needs to execute the `awaitable` function code. Therefore, it should return false here to allow the coroutine to execute.
 
 ``` cpp 
 template <class T, class... R>
@@ -112,11 +112,11 @@ private:
 };
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;Decoupling the awaitable from other modules is a very wise choice, significantly reducing the complexity of understanding and designing awaitable functions. It also makes the code much clearer. Users can embed the awaitable into any network library, swiftly transforming asynchronous execution into coroutine execution.
+&nbsp;&nbsp;&nbsp;&nbsp;Decoupling the `awaitable` from other modules is a very wise choice, significantly reducing the complexity of understanding and designing awaitable functions. It also makes the code much clearer. Users can embed the `awaitable` into any network library, swiftly transforming asynchronous execution into coroutine execution.
 
 # event & async
 
-&nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental unit, and the `async` is actually a list. They work together to implement the suspension and resumption of execution.Taking I/O read/write as an example, when waiting for I/O, the `event` is inserted into the `async` listener, and the current `awaitable` call chain is suspended, yielding the CPU and transitioning back to the thread scope.
+&nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental unit, it does not create a `coroutine_handle`, and the `async` is actually a list. They work together to implement the suspension and resumption of execution.Taking I/O read/write as an example, when waiting for I/O, the `event` is inserted into the `async` listener, and the current `awaitable` call chain is suspended, yielding the CPU and transitioning back to the thread scope.
 
 ```cpp
 struct event final : chain // chain is a simplified list
@@ -140,23 +140,23 @@ awaitable<void> wait_for_something()
 	co_await wait_for(g_listener);
 }
 ```
-&nbsp;&nbsp;&nbsp;&nbsp;When the data is ready for read/write, invoke g_listener.notify(), this will return to the point of "wait_for(g_listener)" and resume the `awaitable` function to continue execution, transition to coroutine scope.
+&nbsp;&nbsp;&nbsp;&nbsp;When the data is ready for read/write, invoke `listener.notify()`, this will return to the point of "wait_for(g_listener)" and resume the `awaitable` function to continue execution, transition to coroutine scope.
 
-&nbsp;&nbsp;&nbsp;&nbsp;Obviously, the `awaitable` function will continue executing until it encounters a call of "wait_for((async)listener)', at which point the `awaitable` function is suspended. The `awaitable `coroutine resumes execution upon calling the listener's notify function. This mechanism is very easy to understand and can be embed into existing code with minimal changes.
+&nbsp;&nbsp;&nbsp;&nbsp;Obviously, the `awaitable` function will keep executing until it encounters a call of "wait_for((async)listener)". at which point the `awaitable` function is suspended. The `awaitable `coroutine resumes execution upon calling the listener's `notify()` function. This mechanism is very easy to understand and can be embed into existing code with minimal changes.
 
 # task 
 
-&nbsp;&nbsp;&nbsp;&nbsp;**task** is used when simultaneously waiting for multiple **awaiter** coroutines. It is a list that stores **taskevent** instances and hold multiple **awaiter** coroutines.
-&nbsp;&nbsp;&nbsp;&nbsp;`wait_for_all`function waits for multiple **awaiter** coroutines to complete. When all the awaited coroutines finish, `wait_for_all` returns.
+&nbsp;&nbsp;&nbsp;&nbsp;**task** is used when simultaneously waiting for multiple `awaitable` coroutines. It is a list that stores `taskevent` instances and hold `awaitable` coroutines.
+&nbsp;&nbsp;&nbsp;&nbsp;`wait_for_all`function waits for multiple **awaitable** function to complete. When all the awaited coroutines finish, `wait_for_all` returns.
 
 ```cpp
 template <class... T>
 awaitable<void> wait_for_all(T &&..._task)
 {
   task w;
-  (w.insert_task(&_task), ...);
+  (w.insert(&_task), ...);
   while (!w.empty()) 
-   co_await wait_for<EVEvent>(&w);
+   co_await wait_for(&w);
   co_return 0;
 }
 awaiter co_wait_complated()
@@ -165,15 +165,15 @@ awaiter co_wait_complated()
 }
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;`wait_for_any` function waits for any of the **awaitable** coroutines to complete. When one of the **awaitable** coroutines finishes, `wait_for_any` returns.
+&nbsp;&nbsp;&nbsp;&nbsp;`wait_for_any` function waits for any of the `awaitable` functions to complete. When one of the `awaitable` functions finishes, `wait_for_any` returns.
 
 ```cpp
 template <class... T>
 awaitable<int> wait_for_any(T &&..._task)
 {
   task w;
-  (w.insert_task(&_task), ...);
-  co_await wait_for<EVEvent>(&w);
+  (w.insert(&_task), ...);
+  co_await wait_for(&w);
   w.destroy();
   co_return 0;
 }
