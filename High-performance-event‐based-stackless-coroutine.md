@@ -116,13 +116,13 @@ private:
 
 # event & async
 
-&nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental unit, and the `async` is actually a list. They work together to implement the suspension and resumption of execution. Taking I/O read/write as an example, when waiting for I/O, the `event` is inserted into the `async` listener, and the current `awaitable` call chain is suspended, yielding the CPU and returning to the thread scope.
+&nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental unit, and the `async` is actually a list. They work together to implement the suspension and resumption of execution.Taking I/O read/write as an example, when waiting for I/O, the `event` is inserted into the `async` listener, and the current `awaitable` call chain is suspended, yielding the CPU and transitioning back to the thread scope.
 
 ```cpp
 struct event final : chain // chain is a simplified list
 {
   std::atomic_int m_status{INIT};
-  std::coroutine_handle<> m_awaiter = nullptr;// waiting for the upper coroutine_handle of the event
+  std::coroutine_handle<> m_awaiter = nullptr;// the caller's coroutine_handle of awaitable
   event(chain *_eventchain);
   virtual ~event();
   void await_resume();
@@ -140,43 +140,7 @@ awaitable<void> wait_for_something()
 	co_await wait_for(g_listener);
 }
 ```
-
-
-&nbsp;&nbsp;&nbsp;&nbsp;Developer can launch multiple **awaitable** coroutines while simultaneously waiting for events from an **event list**. When data is ready and an event is triggered, the **awaiter** can resume execution sequentially.
-
-```cpp
-awaitable<int> co_waiting_first()
-{ 
- co_return co_await wait_for(&g_trigger); 
-}
-awaitable<int> co_waiting_second()
-{ 
- co_return co_await wait_for(&g_trigger); 
-}
-void co_trigger()
-{
- while(notify(&g_trigger));//Resume waiting awaiters one by one
-}
-```
-
-&nbsp;&nbsp;&nbsp;&nbsp;Developer can nest **awaitable** coroutines within each other. This nesting allows developers to encapsulate different libraries and share them with others without additional wrapping of the **awaitable** coroutines.
-
-```cpp
-awaitable<int> co_sleep(int t)
-{
-  co_await sleep_for(t);
-  co_return 0；
-}
-awaitable<int> co_iterator(int t)
-{
- if (t > 0)
- {
-  co_await co_iterator(t - 1);
-  co_await sleep_for(1);
- }
- co_return 0;
-}
-```
+&nbsp;&nbsp;&nbsp;&nbsp;When the data is ready for read/write, invoke g_listener.notify(), this will return to the point of "wait_for(g_listener)" and resume the `awaitable` function to continue execution, transition to coroutine scope.
 
 # task 
 
