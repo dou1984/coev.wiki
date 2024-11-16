@@ -22,7 +22,7 @@ Project: Programming Language C++ <br/>
 # Motivation
 
 &nbsp;&nbsp;&nbsp;&nbsp;In the field of modern programming and concurrency, coroutines are considered an extremely important feature. 
-They effectively solve the synchronization issues present in traditional thread models. Coroutines allow programs to pause and resume execution and yield the CPU while waiting for I/O, thus improving system utilization. Moreover, coroutines make the logical flow of programs clearer, greatly simplifying the code and enhancing its readability and maintainability. 
+They effectively solve the synchronization issues present in traditional thread models. Coroutines allow programs to pause and resume execution and yield the CPU while waiting for I/O, thus improving system utilization. Moreover, coroutines make the logical of programs clearer, greatly simplifying the code and enhancing its readability and maintainability. 
 
 &nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines library provides a powerful solution for high-performance coroutines; however, its widespread adoption has been limited due to the lack of user-friendly wrappers. To address this issue, the author introduces a set of event-basded coroutine wrappers. These wrappers decouple coroutines from other modules, allowing developers to easily transform existing libraries and programs into coroutine-based programs, thereby enhancing code readability and maintainability.
 
