@@ -69,6 +69,7 @@ struct promise_type
 	std::suspend_never final_suspend() noexcept;
 };
 ```
+
 &nbsp;&nbsp;&nbsp;&nbsp;The await_ready function within the awaitable is also a point where execution might be suspended. Since the awaitable is decoupled from any other module, there is no necessary to prepare data, yet the awaitable function needs to execute the awaitable functon code. Therefore, it should return false here to allow the coroutine to execute.
 
 ``` cpp 
