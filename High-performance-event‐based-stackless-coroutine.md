@@ -116,18 +116,18 @@ private:
 
 # event & async
 
-&nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental unit, it does not create a `coroutine_handle`, and the `async` is actually a list. They work together to implement the suspension and resumption of execution.Taking I/O read/write as an example, when waiting for I/O, the `event` is inserted into the `async` listener, and the current `awaitable` call chain is suspended, yielding the CPU and transitioning back to the thread scope.
+&nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental unit, it does not create a `coroutine_handle`, and the `async` is actually a list. They work together to implement the suspension and resumption of execution.Taking I/O read/write as an example, when waiting for I/O, the `event` is inserted into the `async` listener, and the current `awaitable` call chain is suspended, yielding the CPU and transitioning to the thread scope.
 
 ```cpp
 struct event final : chain // chain is a simplified list
 {
   std::atomic_int m_status{INIT};
-  std::coroutine_handle<> m_awaiter = nullptr;// the caller's coroutine_handle of awaitable
+  std::coroutine_handle<> m_awaitable = nullptr;// the caller's coroutine_handle of awaitable
   event(chain *_eventchain);
   virtual ~event();
   void await_resume();
   bool await_ready();
-  void await_suspend(std::coroutine_handle<> awaiter);
+  void await_suspend(std::coroutine_handle<> awaitable);
   void resume();
 };
 event wait_for(coev::async &_this)
@@ -146,7 +146,7 @@ awaitable<void> wait_for_something()
 
 # task 
 
-&nbsp;&nbsp;&nbsp;&nbsp;**task** is used when simultaneously waiting for multiple `awaitable` coroutines. It is a list that stores `taskevent` instances and hold `awaitable` coroutines.
+&nbsp;&nbsp;&nbsp;&nbsp;`task` is used when simultaneously waiting for multiple `awaitable` coroutines. It is a list that stores `taskevent` instances and hold `awaitable` coroutines.
 &nbsp;&nbsp;&nbsp;&nbsp;`wait_for_all`function waits for multiple **awaitable** function to complete. When all the awaited coroutines finish, `wait_for_all` returns.
 
 ```cpp
