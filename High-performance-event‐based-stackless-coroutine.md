@@ -33,9 +33,9 @@ They effectively solve the synchronization issues present in traditional thread 
 
 # Overview
 
-&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines offer several built-in functions for suspending execution: `initial_suspend`, `final_suspend`, `await_ready` and so on. These functions are the points where the execution of the coroutine may be suspended. `initial_suspend` and `final_suspend` are member functions of `promise_type`, `initial_suspend` invoked when the `coroutine_handle` is created and `final_suspend` invoked before the `coroutine_handle` destroyed. For users, the `await_ready` suspends the coroutine if the data is not yet ready.
+&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines offer several built-in functions for suspending execution: `initial_suspend`, `final_suspend`, `await_ready` and so on. These functions are the points where the execution of the coroutine may be suspended. `initial_suspend` and `final_suspend` are member functions of `promise_type`, `initial_suspend` invoked when the `coroutine_handle` is created and `final_suspend` invoked before the `coroutine_handle` destroyed. 
 
-&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines attempt to guide users to encapsulate I/O context and coroutines together. Many existing open-source libraries follow this approach, but there is no one coroutine encapsulation that fits all these libraries. Therefore, decoupling I/O context from coroutines is very important.
+&nbsp;&nbsp;&nbsp;&nbsp;For users, the `await_ready` suspends the coroutine if the data is not yet ready. It attempt to guide users to encapsulate I/O context and coroutines together. Many existing open-source libraries follow this approach, but there is no one coroutine encapsulation that fits all these libraries. Therefore, decoupling I/O context from coroutines is very important.
 
 &nbsp;&nbsp;&nbsp;&nbsp;Another impact brought by the stackless coroutines is the dynamic allocation of the coroutine_handle. The coroutine needs to manage its own scope within ·co_await·, thus forming a coroutine scope. The transition between coroutine scope and thread scope is also a crucial part.
 
