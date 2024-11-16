@@ -142,6 +142,8 @@ awaitable<void> wait_for_something()
 ```
 &nbsp;&nbsp;&nbsp;&nbsp;When the data is ready for read/write, invoke g_listener.notify(), this will return to the point of "wait_for(g_listener)" and resume the `awaitable` function to continue execution, transition to coroutine scope.
 
+&nbsp;&nbsp;&nbsp;&nbsp;Obviously, the `awaitable` function will continue executing until it encounters a call of "wait_for((async)listener)', at which point the `awaitable` function is suspended. The `awaitable `coroutine resumes execution upon calling the listener's notify function. This mechanism is very easy to understand and can be embed into existing code with minimal changes.
+
 # task 
 
 &nbsp;&nbsp;&nbsp;&nbsp;**task** is used when simultaneously waiting for multiple **awaiter** coroutines. It is a list that stores **taskevent** instances and hold multiple **awaiter** coroutines.
