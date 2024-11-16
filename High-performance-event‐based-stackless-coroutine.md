@@ -17,7 +17,7 @@ Project: Programming Language C++ <br/>
 [references](#references)] |
 
 # Introduction
-&nbsp;&nbsp;&nbsp;&nbsp;This paper proposes an event-based mechanism for C++20 stackless coroutines, elaborates on the features of this mechanism, and explains the design idea of the event-based wrappers.
+&nbsp;&nbsp;&nbsp;&nbsp;This paper proposes an event-based mechanism for C++20 stackless coroutines, elaborates on the features of this mechanism, and explains the design idea of the event-based encapsulation.
 
 # Motivation
 
@@ -33,9 +33,9 @@ They effectively solve the synchronization issues present in traditional thread 
 
 # Overview
 
-&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines offer several built-in functions for suspending execution: `initial_suspend`, `final_suspend`, `await_ready` and so on. These functions are the points where the execution of the coroutine may be suspended. `initial_suspend` and `final_suspend` are member functions of `promise_type`, `initial_suspend` invoked when the `coroutine_handle` is created and `final_suspend` invoked before the `coroutine_handle` destroyed. 
+&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines offer several built-in functions for suspending execution: `initial_suspend`, `final_suspend`, `return_value`, `yield_value` and so on. These functions are the points where the execution of the coroutine may be suspended. `initial_suspend` and `final_suspend` are member functions of `promise_type`, `initial_suspend` invoked when the `coroutine_handle` is created and `final_suspend` invoked before the `coroutine_handle` destroyed. This may seem very flexible, but it causes significant confusion for users, leaving them unsure how to use these features. 
 
-&nbsp;&nbsp;&nbsp;&nbsp;For users, the `await_ready` suspends the coroutine if the data is not yet ready. It attempt to guide users to encapsulate I/O context and coroutines together. Many existing open-source libraries follow this approach, the coupling of I/O context and coroutines increases the difficulty of program design. Therefore, decoupling I/O context from coroutines is very important. 
+&nbsp;&nbsp;&nbsp;&nbsp;For users, the `await_ready` function suspends the coroutine if the data is not yet ready. It attempt to guide users to encapsulate I/O context and coroutines together. Many existing open-source libraries follow this approach, the coupling of I/O context and coroutines increases the difficulty of program design. Therefore, decoupling I/O context from coroutines is very important. 
 
 # awaitable
 
@@ -69,7 +69,7 @@ struct promise_type
 	std::suspend_never final_suspend() noexcept;
 };
 ```
-&nbsp;&nbsp;&nbsp;&nbsp;The await_ready function within the awaitable is also a point where execution might be suspended. Since the awaitable is decoupled from any other module, there is no necessary to prepare data, yet the awaitable function needs to continue executing the functon. Therefore, it should return false here to allow the coroutine to execute.
+&nbsp;&nbsp;&nbsp;&nbsp;The await_ready function within the awaitable is also a point where execution might be suspended. Since the awaitable is decoupled from any other module, there is no necessary to prepare data, yet the awaitable function needs to execute the awaitable functon code. Therefore, it should return false here to allow the coroutine to execute.
 
 ``` cpp 
 template <class T, class... R>
@@ -115,7 +115,7 @@ private:
 
 # event & async
 
-&nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental unit; `async` is actually a list. They work together to implement the suspension and resumption of execution. Taking I/O read/write as an example, when waiting for I/O, the `event` is inserted into the `async` listener, and the current `awaitable` call chain is suspended, yielding the CPU and returning to the thread scope.
+&nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental unit, and the `async` is actually a list. They work together to implement the suspension and resumption of execution. Taking I/O read/write as an example, when waiting for I/O, the `event` is inserted into the `async` listener, and the current `awaitable` call chain is suspended, yielding the CPU and returning to the thread scope.
 
 ```cpp
 struct event final : chain // chain is a simplified list
