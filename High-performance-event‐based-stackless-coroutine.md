@@ -10,7 +10,7 @@ Project: Programming Language C++ <br/>
 [awaitable](#awaitable) |
 [event](#event) |
 [task](#task) |
-[summarize](#summarize) |
+[memory](#memory) |
 [references](#references)] |
 
 # Introduction
@@ -116,7 +116,7 @@ private:
 
 &nbsp;&nbsp;&nbsp;&nbspAn awaitable function continuously executes code and, in fact, does not suspend. If an awaitable function needs to suspend, you need to use an `event` and `async`.
 
-&nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental coroutine, it does not create a `coroutine_handle`, and the `async` is actually a list. They work together to implement the suspension and resumption of execution. Taking I/O read/write as an example, when waiting for I/O, the `event` is inserted into the `async` listener, and the current `awaitable` call chain is suspended, yielding the CPU and transitioning to the thread scope.
+&nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental coroutine, it does not create a `coroutine_handle`, and the `async` is actually a list. They work together to implement the suspension and resumption of execution. Taking I/O read/write as an example, when waiting for I/O, the `event` is inserted into the `async` listener, and the current `awaitable` function is suspended, yielding the CPU and transitioning to the thread scope.
 
 ```cpp
 struct event final : chain // chain is a simplified list
@@ -149,8 +149,8 @@ awaitable<void> wait_for_something()
 
 # task 
 
-&nbsp;&nbsp;&nbsp;&nbsp;`task` is used when simultaneously waiting for multiple `awaitable` coroutines. It is a list that stores `taskevent` instances and hold `awaitable` coroutines.
-&nbsp;&nbsp;&nbsp;&nbsp;`wait_for_all`function waits for multiple `awaitable` function to complete. When all the awaited coroutines finish, `wait_for_all` returns.
+&nbsp;&nbsp;&nbsp;&nbsp;Sometimes, it is necessary to wait for multiple coroutines to complete simultaneously. The author introduce a named class `task` that used simultaneously waiting for multiple `awaitable` coroutines. It is a list that stores `tasknotify` instances and hold `awaitable` coroutines.
+&nbsp;&nbsp;&nbsp;&nbsp;The wait_for_all function waits for multiple awaitable functions to complete. When all the awaited coroutines have finished, wait_for_all returns.
 
 ```cpp
 template <class... T>
@@ -186,12 +186,19 @@ awaitable<int> co_wait_incomplated()
 }
 ```
 
-# Summarize
+# memory
 
-&nbsp;&nbsp;&nbsp;&nbsp;Each time an awaitable function is called, memory is dynamically allocated. The size of this memory is calculated at compile time. Temporary variables within awaitable functions can be passed as parameters to the called function, which greatly facilitates user convenience. Moreover, since these temporary variables are allocated once, they reside at contiguous memory addresses.
+&nbsp;&nbsp;&nbsp;&nbsp;Each time an awaitable function is invoked, memory is dynamically allocated. The size of this memory is calculated at compile time. Temporary variables within awaitable functions increase the size of the `coroutine_handle` and can be passed as parameters to the called function, which greatly facilitates user convenience. Moreover, since these temporary variables are allocated once, they reside at contiguous memory addresses.
+``` cpp
+awaitable<int> co_wait()
+{
+  char word[128];
+  int array[100];
+  co_return 0;
+}
+```
 
-
-&nbsp;&nbsp;&nbsp;&nbsp;All coroutines are functions, and their characteristics are similar to those of functions. They can pass parameters to other functions, make recursive calls, serve as member functions, and also call regular functions, ensuring design flexibility. When waiting for I/O, using wait_for((async)listener) can wait for any event, time, or operation. When we receive the expected operation, we can manually trigger the resume to continue the program execution 
+&nbsp;&nbsp;&nbsp;&nbsp;All coroutines are functions, and their characteristics are similar to those of functions. They can pass parameters to other functions, make recursive calls, serve as member functions, and also call regular functions, ensuring design flexibility. When waiting something, using wait_for((async)listener) can wait for any event, time, or operation. When we receive the expected operation, we can manually trigger the resume to continue the program execution 
 
 &nbsp;&nbsp;&nbsp;&nbsp;The author has provided a complete implementation, the source code is at <https://github.com/dou1984/coev/tree/main/src/coev>.
 
