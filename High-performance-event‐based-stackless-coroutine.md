@@ -8,7 +8,7 @@ Project: Programming Language C++ <br/>
 [motivation](#motivation) |
 [priorities](#priorities)|
 [awaitable](#awaitable) |
-[event & async](#event & async) |
+[event](#event) |
 [task](#task) |
 [summarize](#summarize) |
 [references](#references)] |
@@ -110,9 +110,8 @@ private:
 ```
 
 &nbsp;&nbsp;&nbsp;&nbsp;Decoupling the `awaitable` from other modules is a very wise choice, significantly reducing the complexity of understanding and designing awaitable functions. It also makes the code much clearer. Users can embed the `awaitable` into any network library, swiftly transforming asynchronous execution into coroutine execution.
-![736ba80d941a143ab1095af8213d72d](https://github.com/user-attachments/assets/3e9f6a84-83b1-4a0d-857f-5f89afa101f3)
 
-# event & async
+# event
 
 &nbsp;&nbsp;&nbsp;&nbspAn awaitable function continuously executes code and, in fact, does not suspend. If an awaitable function needs to suspend, you need to use an `event` and `async`.
 
