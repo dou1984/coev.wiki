@@ -5,13 +5,10 @@ Project: Programming Language C++ <br/>
 
 ## Contents
 |[introduction](#introduction)|
-[priorities](#priorities)|
 [motivation](#motivation) |
-[solution](#solution) |
-[principle](#principle) |
-[event](#event) |
-[async](#async) |
-[awaiter](#awaiter) |
+[priorities](#priorities)|
+[awaitable](#awaitable) |
+[event & async](#event and async) |
 [task](#task) |
 [summarize](#summarize) |
 [references](#references)] |
@@ -190,11 +187,11 @@ awaitable<int> co_wait_incomplated()
 
 # Summarize
 
-&nbsp;&nbsp;&nbsp;&nbsp;All awaitable coroutines are event-based. When waiting for an event, save the event in async. When the event completes, resume the event and jump to the waiting awaitable. When the awaitable completes, it can return to the waiting caller’s awaitable. Developers only need to understand awaitable, event, async, and the wait_for function. There is no need to understand concepts like promise_type or coroutine_handle , nor is there a need to encapsulate coroutines based on different business logic.
+&nbsp;&nbsp;&nbsp;&nbsp;All awaitable coroutines are functions. When waiting for an event, save the event in async. When the event completes, resume the event and jump to the waiting awaitable. When the awaitable completes, it can return to the waiting caller’s awaitable. Developers only need to understand awaitable, event, async, and the wait_for function. There is no need to understand concepts like promise_type or coroutine_handle , nor is there a need to encapsulate coroutines based on different business logic.
 
 &nbsp;&nbsp;&nbsp;&nbsp;The solution is highly abstract and can be used to transform asynchronous programs into coroutines. Whether it’s file I/O, networking, pipelines, or business code, all asynchronous processes can be converted into coroutines. This significantly reduces development complexity and aligns with the thinking habits of most developers.
 
-&nbsp;&nbsp;&nbsp;&nbsp;The author has provided a complete implementation, including examples with HTTP, MySQL client, and Hiredis. You can find the source code at <https://github.com/dou1984/coev/tree/main/src/coev>.
+&nbsp;&nbsp;&nbsp;&nbsp;The author has provided a complete implementation, the source code is at <https://github.com/dou1984/coev/tree/main/src/coev>.
 
 # References
 1. "How the heck does async/await work in Python 3.5?". Tall, Snarky Canadian. 2016-02-11. Retrieved 2023-01-10.
