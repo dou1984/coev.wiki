@@ -106,8 +106,8 @@ public:
 	bool await_ready() { return m_state == STATUS_RESUMED; }
 	void resume();
 private:
-	Std::coroutine_handle<promise_type> m_callee = nullptr;
-	std::coroutine_handle<> m_caller = nullptr;
+	Std::coroutine_handle<promise_type> m_callee = nullptr; // the coroutine_handle of this awaitable
+	std::coroutine_handle<> m_caller = nullptr; // the caller's coroutine_handle of awaitable
 	std::atomic_int m_state{STATUS_INIT};
 };
 ```
@@ -115,6 +115,8 @@ private:
 &nbsp;&nbsp;&nbsp;&nbsp;Decoupling the `awaitable` from other modules is a very wise choice, significantly reducing the complexity of understanding and designing awaitable functions. It also makes the code much clearer. Users can embed the `awaitable` into any network library, swiftly transforming asynchronous execution into coroutine execution.
 
 # event & async
+
+&nbsp;&nbsp;&nbsp;&nbspAn awaitable function continuously executes code and, in fact, does not suspend. If an awaitable function needs to suspend, you need to use an `event` and `async`.
 
 &nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental unit, it does not create a `coroutine_handle`, and the `async` is actually a list. They work together to implement the suspension and resumption of execution.Taking I/O read/write as an example, when waiting for I/O, the `event` is inserted into the `async` listener, and the current `awaitable` call chain is suspended, yielding the CPU and transitioning to the thread scope.
 
@@ -147,7 +149,7 @@ awaitable<void> wait_for_something()
 # task 
 
 &nbsp;&nbsp;&nbsp;&nbsp;`task` is used when simultaneously waiting for multiple `awaitable` coroutines. It is a list that stores `taskevent` instances and hold `awaitable` coroutines.
-&nbsp;&nbsp;&nbsp;&nbsp;`wait_for_all`function waits for multiple **awaitable** function to complete. When all the awaited coroutines finish, `wait_for_all` returns.
+&nbsp;&nbsp;&nbsp;&nbsp;`wait_for_all`function waits for multiple `awaitable` function to complete. When all the awaited coroutines finish, `wait_for_all` returns.
 
 ```cpp
 template <class... T>
