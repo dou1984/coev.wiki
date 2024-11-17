@@ -12,6 +12,7 @@ Project: Programming Language C++ <br/>
 [task](#task) |
 [memory](#memory) |
 [references](#references)] |
+[advantages](#advantages)] |
 
 # Introduction
 &nbsp;&nbsp;&nbsp;&nbsp;This paper proposes an event-based mechanism for C++20 stackless coroutines, elaborates on the features of this mechanism, and explains the design idea of the event-based encapsulation.
@@ -114,14 +115,14 @@ private:
 
 # event
 
-&nbsp;&nbsp;&nbsp;&nbspAn awaitable function continuously executes code and, in fact, does not suspend. If an awaitable function needs to suspend, you need to use an `event` and `async`.
+&nbsp;&nbsp;&nbsp;&nbsp;An awaitable function continuously executes code and, in fact, does not suspend. If an awaitable function needs to suspend, you need to use an `event` and `async`.
 
 &nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental coroutine, it does not create a `coroutine_handle`, and the `async` is actually a list. They work together to implement the suspension and resumption of execution. Taking I/O read/write as an example, when waiting for I/O, the `event` is inserted into the `async` listener, and the current `awaitable` function is suspended, yielding the CPU and transitioning to the thread scope.
 
 ```cpp
 struct event final : chain // chain is a simplified list
 {
-  std::atomic_int m_status{INIT};
+  std::atomic_int m_status{STATUS_INIT};
   std::coroutine_handle<> m_awaitable = nullptr;// the caller's coroutine_handle of awaitable
   event(chain *_eventchain);
   virtual ~event();
@@ -143,6 +144,7 @@ awaitable<void> wait_for_something()
 &nbsp;&nbsp;&nbsp;&nbsp;When the data is ready for read/write, invoke `listener.notify()`, this will return to the point of "wait_for(g_listener)" and resume the `awaitable` function to continue execution, transition to coroutine scope.
 
 &nbsp;&nbsp;&nbsp;&nbsp;Obviously, the `awaitable` function will keep executing until it encounters a call of "wait_for((async)listener)". at which point the `awaitable` function is suspended. The `awaitable `coroutine resumes execution upon calling the listener's `notify()` function. This mechanism is very easy to understand and can be embed into existing code with minimal changes.
+
 ![3b192dcce440f5cc6b60e63ccd135a7](https://github.com/user-attachments/assets/ad00307a-28a3-49d7-b370-d0236417102c)
 
 &nbsp;&nbsp;&nbsp;&nbsp;In a typical function call, the relationship is maintained on the stack. For awaitable functions, the call chain is maintained through a linked list of callers within the awaitable.
@@ -150,6 +152,7 @@ awaitable<void> wait_for_something()
 # task 
 
 &nbsp;&nbsp;&nbsp;&nbsp;Sometimes, it is necessary to wait for multiple coroutines to complete simultaneously. The author introduce a named class `task` that used simultaneously waiting for multiple `awaitable` coroutines. It is a list that stores `tasknotify` instances and hold `awaitable` coroutines.
+
 &nbsp;&nbsp;&nbsp;&nbsp;The wait_for_all function waits for multiple awaitable functions to complete. When all the awaited coroutines have finished, wait_for_all returns.
 
 ```cpp
@@ -198,7 +201,9 @@ awaitable<int> co_wait()
 }
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;All coroutines are functions, and their characteristics are similar to those of functions. They can pass parameters to other functions, make recursive calls, serve as member functions, and also call regular functions, ensuring design flexibility. When waiting something, using wait_for((async)listener) can wait for any event, time, or operation. When we receive the expected operation, we can manually trigger the resume to continue the program execution 
+# Advantages
+
+&nbsp;&nbsp;&nbsp;&nbsp;All coroutines are functions, and their characteristics are similar to those of functions. They can pass parameters to other functions, make recursive calls, serve as member functions, and also call regular functions, ensuring design flexibility. When waiting something, using wait_for((async)listener) can wait for any event, time or anything else. When we receive the expected "things", we can manually trigger the resume to continue the program execution.
 
 &nbsp;&nbsp;&nbsp;&nbsp;The author has provided a complete implementation, the source code is at <https://github.com/dou1984/coev/tree/main/src/coev>.
 
