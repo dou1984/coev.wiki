@@ -113,6 +113,7 @@ private:
 ```
 
 &nbsp;&nbsp;&nbsp;&nbsp;Decoupling the `awaitable` from other modules is a very wise choice, significantly reducing the complexity of understanding and designing awaitable functions. It also makes the code much clearer. Users can embed the `awaitable` into any network library, swiftly transforming asynchronous execution into coroutine execution.
+![736ba80d941a143ab1095af8213d72d](https://github.com/user-attachments/assets/3e9f6a84-83b1-4a0d-857f-5f89afa101f3)
 
 # event & async
 
@@ -145,6 +146,7 @@ awaitable<void> wait_for_something()
 &nbsp;&nbsp;&nbsp;&nbsp;When the data is ready for read/write, invoke `listener.notify()`, this will return to the point of "wait_for(g_listener)" and resume the `awaitable` function to continue execution, transition to coroutine scope.
 
 &nbsp;&nbsp;&nbsp;&nbsp;Obviously, the `awaitable` function will keep executing until it encounters a call of "wait_for((async)listener)". at which point the `awaitable` function is suspended. The `awaitable `coroutine resumes execution upon calling the listener's `notify()` function. This mechanism is very easy to understand and can be embed into existing code with minimal changes.
+![736ba80d941a143ab1095af8213d72d](https://github.com/user-attachments/assets/9d06c9ce-92b9-459b-ae84-1b1f822b0671)
 
 # task 
 
