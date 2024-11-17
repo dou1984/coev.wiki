@@ -8,7 +8,7 @@ Project: Programming Language C++ <br/>
 [motivation](#motivation) |
 [priorities](#priorities)|
 [awaitable](#awaitable) |
-[event & async](#event and async) |
+[event & async](#event & async) |
 [task](#task) |
 [summarize](#summarize) |
 [references](#references)] |
