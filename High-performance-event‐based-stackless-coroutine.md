@@ -108,6 +108,7 @@ private:
 	std::atomic_int m_state{STATUS_INIT};
 };
 ```
+&nbsp;&nbsp;&nbsp;&nbsp;When the callee's coroutine function finishes executing, the `coroutine_handle` is destroyed, at which point the caller's `coroutine_handle` is resumed, returning to the caller’s suspension point and continuing the execution of the caller's coroutine function.
 
 &nbsp;&nbsp;&nbsp;&nbsp;Decoupling the `awaitable` from other modules is a very wise choice, significantly reducing the complexity of understanding and designing awaitable functions. It also makes the code much clearer. Users can embed the `awaitable` into any network library, swiftly transforming asynchronous execution into coroutine execution.
 
@@ -115,7 +116,7 @@ private:
 
 &nbsp;&nbsp;&nbsp;&nbspAn awaitable function continuously executes code and, in fact, does not suspend. If an awaitable function needs to suspend, you need to use an `event` and `async`.
 
-&nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental unit, it does not create a `coroutine_handle`, and the `async` is actually a list. They work together to implement the suspension and resumption of execution.Taking I/O read/write as an example, when waiting for I/O, the `event` is inserted into the `async` listener, and the current `awaitable` call chain is suspended, yielding the CPU and transitioning to the thread scope.
+&nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental coroutine, it does not create a `coroutine_handle`, and the `async` is actually a list. They work together to implement the suspension and resumption of execution. Taking I/O read/write as an example, when waiting for I/O, the `event` is inserted into the `async` listener, and the current `awaitable` call chain is suspended, yielding the CPU and transitioning to the thread scope.
 
 ```cpp
 struct event final : chain // chain is a simplified list
@@ -144,6 +145,7 @@ awaitable<void> wait_for_something()
 &nbsp;&nbsp;&nbsp;&nbsp;Obviously, the `awaitable` function will keep executing until it encounters a call of "wait_for((async)listener)". at which point the `awaitable` function is suspended. The `awaitable `coroutine resumes execution upon calling the listener's `notify()` function. This mechanism is very easy to understand and can be embed into existing code with minimal changes.
 ![3b192dcce440f5cc6b60e63ccd135a7](https://github.com/user-attachments/assets/ad00307a-28a3-49d7-b370-d0236417102c)
 
+&nbsp;&nbsp;&nbsp;&nbsp;In a typical function call, the relationship is maintained on the stack. For awaitable functions, the call chain is maintained through a linked list of callers within the awaitable.
 
 # task 
 
@@ -186,9 +188,10 @@ awaitable<int> co_wait_incomplated()
 
 # Summarize
 
-&nbsp;&nbsp;&nbsp;&nbsp;All awaitable coroutines are functions. When waiting for an event, save the event in async. When the event completes, resume the event and jump to the waiting awaitable. When the awaitable completes, it can return to the waiting caller’s awaitable. Developers only need to understand awaitable, event, async, and the wait_for function. There is no need to understand concepts like promise_type or coroutine_handle , nor is there a need to encapsulate coroutines based on different business logic.
+&nbsp;&nbsp;&nbsp;&nbsp;Each time an awaitable function is called, memory is dynamically allocated. The size of this memory is calculated at compile time. Temporary variables within awaitable functions can be passed as parameters to the called function, which greatly facilitates user convenience. Moreover, since these temporary variables are allocated once, they reside at contiguous memory addresses.
 
-&nbsp;&nbsp;&nbsp;&nbsp;The solution is highly abstract and can be used to transform asynchronous programs into coroutines. Whether it’s file I/O, networking, pipelines, or business code, all asynchronous processes can be converted into coroutines. This significantly reduces development complexity and aligns with the thinking habits of most developers.
+
+&nbsp;&nbsp;&nbsp;&nbsp;All coroutines are functions, and their characteristics are similar to those of functions. They can pass parameters to other functions, make recursive calls, serve as member functions, and also call regular functions, ensuring design flexibility. When waiting for I/O, using wait_for((async)listener) can wait for any event, time, or operation. When we receive the expected operation, we can manually trigger the resume to continue the program execution 
 
 &nbsp;&nbsp;&nbsp;&nbsp;The author has provided a complete implementation, the source code is at <https://github.com/dou1984/coev/tree/main/src/coev>.
 
