@@ -146,7 +146,8 @@ awaitable<void> wait_for_something()
 &nbsp;&nbsp;&nbsp;&nbsp;When the data is ready for read/write, invoke `listener.notify()`, this will return to the point of "wait_for(g_listener)" and resume the `awaitable` function to continue execution, transition to coroutine scope.
 
 &nbsp;&nbsp;&nbsp;&nbsp;Obviously, the `awaitable` function will keep executing until it encounters a call of "wait_for((async)listener)". at which point the `awaitable` function is suspended. The `awaitable `coroutine resumes execution upon calling the listener's `notify()` function. This mechanism is very easy to understand and can be embed into existing code with minimal changes.
-![736ba80d941a143ab1095af8213d72d](https://github.com/user-attachments/assets/9d06c9ce-92b9-459b-ae84-1b1f822b0671)
+![3b192dcce440f5cc6b60e63ccd135a7](https://github.com/user-attachments/assets/ad00307a-28a3-49d7-b370-d0236417102c)
+
 
 # task 
 
