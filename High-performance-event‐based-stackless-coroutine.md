@@ -11,8 +11,8 @@ Project: Programming Language C++ <br/>
 [event](#event) |
 [task](#task) |
 [memory](#memory) |
-[references](#references)] |
-[advantages](#advantages)] |
+[references](#references) |
+[advantages](#advantages) |
 
 # Introduction
 &nbsp;&nbsp;&nbsp;&nbsp;This paper proposes an event-based mechanism for C++20 stackless coroutines, elaborates on the features of this mechanism, and explains the design idea of the event-based encapsulation.
