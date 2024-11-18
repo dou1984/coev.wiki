@@ -131,7 +131,7 @@ struct event final : chain // chain is a simplified list
   void await_suspend(std::coroutine_handle<> awaitable);
   void resume();
 };
-event wait_for(coev::async &_this)
+event wait_for(async &_this)
 {
 	return event(&_this);
 }
