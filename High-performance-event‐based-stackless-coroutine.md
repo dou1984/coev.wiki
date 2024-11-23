@@ -31,13 +31,15 @@ They effectively solve the synchronization issues present in traditional thread 
 
 # Overview
 
-&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines offer several built-in functions for suspending execution: `initial_suspend`, `final_suspend`, `return_value`, `yield_value` and so on. These functions are the points where the execution of the coroutine may be suspended. `initial_suspend` and `final_suspend` are member functions of `promise_type`, `initial_suspend` invoked when the `coroutine_handle` is created and `final_suspend` invoked before the `coroutine_handle` destroyed. This may seem very flexible, but it causes significant confusion for users, leaving them unsure how to use these features. 
+&nbsp;&nbsp;&nbsp;&nbsp;C++20 coroutines offer several built-in functions for suspending execution: `initial_suspend`, `final_suspend`, `return_value`, `yield_value`, `return_void`, `yield_void` and so on. These functions are the points where the execution of the coroutine may be suspended, they are all member functions of `promise_type`, `initial_suspend` invoked when the `coroutine_handle` is created and `final_suspend` invoked before the `coroutine_handle` destroyed. This may seem very flexible, but it causes significant confusion for users, leaving them unsure how to use these features. 
 
-&nbsp;&nbsp;&nbsp;&nbsp;For users, the `await_ready` function suspends the coroutine if the data is not yet ready. It attempt to guide users to encapsulate I/O context and coroutines together. Many existing open-source libraries follow this approach, the coupling of I/O context and coroutines increases the difficulty of program design, and different coroutine wrappers are not mutually compatible. Therefore, decoupling I/O context from coroutines is very important. 
+&nbsp;&nbsp;&nbsp;&nbsp;For users, the `await_ready` function suspends the coroutine if the data is not yet ready. It attempt to guide users to encapsulate I/O context and coroutines together. Many existing open-source libraries follow this approach, the coupling of I/O context and coroutines increases the difficulty of program design, and different coroutine libraries are not mutually compatible. Therefore, decoupling I/O context from coroutines is very important. 
+
+&nbsp;&nbsp;&nbsp;&nbsp;`co_yield`
 
 # awaitable
 
-&nbsp;&nbsp;&nbsp;&nbsp;Coroutine have been described as "functions whose execution you can pause"<sup>[1]</sup>. This paper starts from this perspective, treating a coroutine as a function, which is the first principle. The author introduces a class named `awaitable`, which is a template class and serves as the return value of a function, indicating that it is a coroutine. The `awaitable` function has temporary variables and return values of different types, which allows users to pass parameters to the called `awaitable` function. There is one important thing: when an awaitable function returns a value, it resumes the caller's coroutine_handle, and continues the caller's execution.
+&nbsp;&nbsp;&nbsp;&nbsp;Coroutine have been described as "functions whose execution you can pause". This paper starts from this perspective, treating a coroutine as a function, which is the first principle. The author introduces a class named `awaitable`, which is a template class and serves as the return value of a function, indicating that it is a coroutine. The `awaitable` function has temporary variables and return values of different types, which allows users to pass parameters to the called `awaitable` function. There is one important thing: when an awaitable function returns a value, it resumes the caller's coroutine_handle, and continues the caller's execution.
 
 ``` cpp
 awaitable<int> sleep_for_seconds(int t)
