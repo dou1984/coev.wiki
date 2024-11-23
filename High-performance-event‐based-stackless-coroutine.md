@@ -35,8 +35,6 @@ They effectively solve the synchronization issues present in traditional thread 
 
 &nbsp;&nbsp;&nbsp;&nbsp;For users, the `await_ready` function suspends the coroutine if the data is not yet ready. It attempt to guide users to encapsulate I/O context and coroutines together. Many existing open-source libraries follow this approach, the coupling of I/O context and coroutines increases the difficulty of program design, and different coroutine libraries are not mutually compatible. Therefore, decoupling I/O context from coroutines is very important. 
 
-&nbsp;&nbsp;&nbsp;&nbsp;`co_yield`
-
 # awaitable
 
 &nbsp;&nbsp;&nbsp;&nbsp;Coroutine have been described as "functions whose execution you can pause". This paper starts from this perspective, treating a coroutine as a function, which is the first principle. The author introduces a class named `awaitable`, which is a template class and serves as the return value of a function, indicating that it is a coroutine. The `awaitable` function has temporary variables and return values of different types, which allows users to pass parameters to the called `awaitable` function. There is one important thing: when an awaitable function returns a value, it resumes the caller's coroutine_handle, and continues the caller's execution.
@@ -62,15 +60,16 @@ template<class T>
 struct promise_type
 {
 	std::suspend_never return_value(T&&);	
-	std::suspend_never yield_value(T&&);
+	std::suspend_never yield_value(T&&)=delete;
 	std::suspend_never return_value(const T&);	
-	std::suspend_never yield_value(const T&);
+	std::suspend_never yield_value(const T&)=delete;
 	std::suspend_never initial_suspend();
 	std::suspend_never final_suspend() noexcept;
 };
 ```
+&nbsp;&nbsp;&nbsp;&nbsp;`co_yield` is another important feature, most commonly used in `std::generator`. The member functions `yield_value`, and `yield_void` in `promise_type` control the suspension of the `coroutine_handle`. `co_await` and `co_yield` are applied in two different scenarios, `co_yield` can be used for creating Abstract Syntax Trees (AST) and finite-state machine (FSM), although, no one has ever done this. Therefore, the use of `co_yield` is disabled in `awaitable` functions.
 
-&nbsp;&nbsp;&nbsp;&nbsp;The `await_ready` function within the `awaitable` is also a point where execution might be suspended. Since the `awaitable` is decoupled from any other module, there is no necessary to prepare data, yet the `awaitable` function needs to execute the `awaitable` function code. Therefore, it should return false here to allow the coroutine to execute.
+&nbsp;&nbsp;&nbsp;&nbsp;The `await_ready` function within the `awaitable` is also a point where execution might be suspended. Since the `awaitable` is decoupled from any other module, there is no necessary to prepare data, yet the `awaitable` function needs to execute the `awaitable` function code. Therefore, it should return **false** here to allow the coroutine to execute.
 
 ``` cpp 
 template <class T, class... R>
@@ -115,11 +114,11 @@ private:
 
 &nbsp;&nbsp;&nbsp;&nbsp;Decoupling the `awaitable` from other modules is a very wise choice, significantly reducing the complexity of understanding and designing awaitable functions. It also makes the code much clearer. Users can embed the `awaitable` into any network library, swiftly transforming asynchronous execution into coroutine execution.
 
-# event
-
 &nbsp;&nbsp;&nbsp;&nbsp;An awaitable function continuously executes code and, in fact, does not suspend. If an awaitable function needs to suspend, you need to use an `event` and `async`.
 
-&nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental coroutine, it does not create a `coroutine_handle`, and the `async` is actually a list. They work together to implement the suspension and resumption of execution. Taking I/O read/write as an example, when waiting for I/O, the `event` is inserted into the `async` listener, and the current `awaitable` function is suspended, yielding the CPU and transitioning to the thread scope.
+# event
+
+&nbsp;&nbsp;&nbsp;&nbsp;The `event` is the smallest fundamental coroutine, it does not create a `coroutine_handle`, and the `async` is actually a list. They work together to implement the suspension and resumption of execution. Taking I/O read/write as an example, when waiting for I/O, invoke "wait_for(g_listener)", the `event` is inserted into the `async` listener, and the current `awaitable` function is suspended, yielding the CPU and transition to thread scope.
 
 ```cpp
 struct event final : chain // chain is a simplified list
@@ -208,6 +207,3 @@ awaitable<int> co_wait()
 &nbsp;&nbsp;&nbsp;&nbsp;All coroutines are functions, and their characteristics are similar to those of functions. They can pass parameters to other functions, make recursive calls, serve as member functions, and also call regular functions, ensuring design flexibility. When waiting something, using wait_for((async)listener) can wait for any event, time or anything else. When we receive the expected "things", we can manually trigger the resume to continue the program execution.
 
 &nbsp;&nbsp;&nbsp;&nbsp;The author has provided a complete implementation, the source code is at <https://github.com/dou1984/coev/tree/main/src/coev>.
-
-# References
-1. "How the heck does async/await work in Python 3.5?". Tall, Snarky Canadian. 2016-02-11. Retrieved 2023-01-10.
